@@ -1,6 +1,8 @@
 """SQLite-backed long-term memory for mini-jarvis."""
 
+import array
 import json
+import math
 import sqlite3
 import time
 from pathlib import Path
@@ -11,6 +13,13 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS settings (
     chat_id INTEGER PRIMARY KEY,
     lang TEXT NOT NULL DEFAULT 'en'
+);
+CREATE TABLE IF NOT EXISTS embeddings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    chat_id INTEGER NOT NULL,
+    content TEXT NOT NULL,
+    vector BLOB NOT NULL,
+    ts REAL NOT NULL
 );
 CREATE TABLE IF NOT EXISTS messages (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -113,12 +122,54 @@ def facts(conn: sqlite3.Connection, chat_id: int, limit: int = 20) -> list[str]:
 
 
 def forget(conn: sqlite3.Connection, chat_id: int) -> None:
-    for table in ("messages", "messages_fts", "facts", "reminders", "settings"):
+    for table in ("messages", "messages_fts", "facts", "reminders", "settings", "embeddings"):
         if table.endswith("fts"):
             conn.execute("DELETE FROM messages_fts WHERE rowid IN (SELECT id FROM messages WHERE chat_id = ?)", (chat_id,))
         else:
             conn.execute(f"DELETE FROM {table} WHERE chat_id = ?", (chat_id,))
     conn.commit()
+
+
+def cosine(a: list[float], b: list[float]) -> float:
+    if len(a) != len(b) or not a:
+        return 0.0
+    dot = sum(x * y for x, y in zip(a, b))
+    na = math.sqrt(sum(x * x for x in a))
+    nb = math.sqrt(sum(x * x for x in b))
+    if na == 0 or nb == 0:
+        return 0.0
+    return dot / (na * nb)
+
+
+def _to_blob(vector: list[float]) -> bytes:
+    return array.array("d", vector).tobytes()
+
+
+def _from_blob(blob: bytes) -> list[float]:
+    arr = array.array("d")
+    arr.frombytes(blob)
+    return arr.tolist()
+
+
+def save_vector(conn: sqlite3.Connection, chat_id: int, content: str, vector: list[float]) -> None:
+    conn.execute(
+        "INSERT INTO embeddings (chat_id, content, vector, ts) VALUES (?, ?, ?, ?)",
+        (chat_id, content, _to_blob(vector), time.time()),
+    )
+    conn.commit()
+
+
+def search_vectors(
+    conn: sqlite3.Connection, chat_id: int, query_vector: list[float], limit: int = 3, threshold: float = 0.35
+) -> list[str]:
+    rows = conn.execute(
+        "SELECT content, vector FROM embeddings WHERE chat_id = ? ORDER BY ts DESC LIMIT 500",
+        (chat_id,),
+    ).fetchall()
+    scored = [(cosine(query_vector, _from_blob(r["vector"])), r["content"]) for r in rows]
+    scored = [(s, c) for s, c in scored if s >= threshold]
+    scored.sort(reverse=True)
+    return [c for _, c in scored[:limit]]
 
 
 def add_reminder(conn: sqlite3.Connection, chat_id: int, text: str, due_ts: float) -> int:

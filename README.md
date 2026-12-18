@@ -59,7 +59,7 @@ BOT_TOKEN=<токен от @BotFather> .venv/bin/python bot.py
 ```bash
 brew install ollama ffmpeg python@3.12
 brew services start ollama
-ollama pull llama3.2:3b && ollama pull llava:7b
+ollama pull llama3.2:3b && ollama pull llava:7b && ollama pull nomic-embed-text
 git clone https://github.com/Taymer005/mini-jarvis && cd mini-jarvis
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-voice.txt
 BOT_TOKEN=<токен> .venv/bin/python bot.py
@@ -81,7 +81,7 @@ launchctl load ~/Library/LaunchAgents/com.taymer005.jarvis.plist
 ```bash
 curl -fsSL https://ollama.com/install.sh | sh
 sudo apt install -y ffmpeg python3-venv
-ollama pull llama3.2:3b && ollama pull llava:7b
+ollama pull llama3.2:3b && ollama pull llava:7b && ollama pull nomic-embed-text
 git clone https://github.com/Taymer005/mini-jarvis && cd mini-jarvis
 sh install.sh
 BOT_TOKEN=<токен> .venv/bin/python bot.py
@@ -155,7 +155,7 @@ RUN pip install -r requirements.txt
 COPY jarvis/ jarvis/
 COPY bot.py ./
 ENV OLLAMA_URL=http://127.0.0.1:11434
-CMD ollama serve & sleep 5 && ollama pull qwen2.5:1.5b && python bot.py
+CMD ollama serve & sleep 5 && ollama pull qwen2.5:1.5b && ollama pull nomic-embed-text && python bot.py
 ```
 
 4. **Settings → Variables and secrets** → Secret: `BOT_TOKEN` (токен не попадёт в код)
@@ -185,7 +185,9 @@ BOT_TOKEN=<токен> docker compose up -d --build
 
 ## Возможности
 
-- **Долговременная память** — поиск по всей истории (FTS5) + прочные факты (имя, город, предпочтения)
+- **Долговременная память** — поиск по всей истории (FTS5) + векторный поиск по смыслу (nomic-embed-text) + прочные факты
+- **Инструменты** — модель сама ставит напоминания, сохраняет факты и ищет по вашей памяти (function calling)
+- **Очередь сообщений** — несколько сообщений подряд склеиваются в один ответ, без каши в истории
 - **Голосовые сообщения** — говорите вместо печати (faster-whisper, полностью локально)
 - **Понимание фото** — скриншоты, документы, чеки; локальная vision-модель (llava) их читает
 - ⌛ **Напоминания** — `/remind 10m выпить воду`, придут в Telegram
@@ -229,12 +231,19 @@ jarvis/
   llm.py               — локальные модели: чат и зрение через Ollama
   speech.py            — голосовые через faster-whisper (опционально)
   reminders.py         — парсер длительностей (включая «10м», «2ч», «1д»)
+  tools.py             — инструменты для модели: напоминания, факты, поиск (function calling)
   i18n.py              — все строки на EN и RU, автоопределение языка
-tests/                 — 21 тест: память, напоминания, i18n
+tests/                 — 33 теста: память, векторы, напоминания, инструменты, i18n
 ```
 
 Язык ответов подстраивается автоматически: пишете по-русски — Jarvis отвечает
 по-русски, по-английски — по-английски. `/lang ru` и `/lang en` переключают вручную.
+
+Память работает на трёх уровнях: прочные факты в каждом промпте, векторный поиск
+по смыслу по всей истории (легко включается/выключается: `JARVIS_VECTOR_MEMORY=0`)
+и поиск по ключевым словам FTS5 как страховка. После каждого диалога модель сама извлекает
+новые факты (`JARVIS_AUTO_FACTS=0` выключает). Модель может вызывать инструменты
+(`JARVIS_TOOLS=0` выключает): напоминания, факты, поиск памяти.
 
 ## Модель памяти
 
@@ -329,7 +338,7 @@ The token is your bot's password: never post it publicly or commit it to git.
 ```bash
 brew install ollama ffmpeg python@3.12
 brew services start ollama
-ollama pull llama3.2:3b && ollama pull llava:7b
+ollama pull llama3.2:3b && ollama pull llava:7b && ollama pull nomic-embed-text
 git clone https://github.com/Taymer005/mini-jarvis && cd mini-jarvis
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-voice.txt
 BOT_TOKEN=<token> .venv/bin/python bot.py
@@ -351,7 +360,7 @@ launchctl load ~/Library/LaunchAgents/com.taymer005.jarvis.plist
 ```bash
 curl -fsSL https://ollama.com/install.sh | sh
 sudo apt install -y ffmpeg python3-venv
-ollama pull llama3.2:3b && ollama pull llava:7b
+ollama pull llama3.2:3b && ollama pull llava:7b && ollama pull nomic-embed-text
 git clone https://github.com/Taymer005/mini-jarvis && cd mini-jarvis
 sh install.sh
 BOT_TOKEN=<token> .venv/bin/python bot.py
@@ -435,7 +444,7 @@ RUN pip install -r requirements.txt
 COPY jarvis/ jarvis/
 COPY bot.py ./
 ENV OLLAMA_URL=http://127.0.0.1:11434
-CMD ollama serve & sleep 5 && ollama pull qwen2.5:1.5b && python bot.py
+CMD ollama serve & sleep 5 && ollama pull qwen2.5:1.5b && ollama pull nomic-embed-text && python bot.py
 ```
 
 4. **Settings → Variables and secrets** → Secret: `BOT_TOKEN` (the token never enters the code)
@@ -465,7 +474,9 @@ BOT_TOKEN=<token> docker compose up -d --build
 
 ## Features
 
-- **Long-term memory** — FTS5 keyword recall over your entire history + durable facts (name, city, preferences)
+- **Long-term memory** — FTS5 keyword recall + semantic vector search (nomic-embed-text) over your entire history + durable facts
+- **Tools** — the model itself sets reminders, saves facts and searches your memory (function calling)
+- **Message queue** — several messages in a row merge into one answer, no history soup
 - **Voice messages** — speak instead of typing (faster-whisper, fully local)
 - **Photo understanding** — screenshots, documents, receipts; a local vision model (llava) reads them
 - ⌛ **Reminders** — `/remind 10m drink water`, delivered to your phone
@@ -509,13 +520,20 @@ jarvis/
   llm.py               — local models: chat and vision via Ollama
   speech.py            — voice via faster-whisper (optional)
   reminders.py         — duration parser (including "10m", "2h", "1d")
+  tools.py             — model tools: reminders, facts, memory search (function calling)
   i18n.py              — every string in EN and RU, automatic language detection
-tests/                 — 21 tests: db, reminders, i18n
+tests/                 — 33 tests: db, vectors, reminders, tools, i18n
 ```
 
 The reply language adapts automatically: write in Russian — Jarvis answers in
 Russian; write in English — it answers in English. `/lang ru` and `/lang en`
 switch it manually.
+
+Memory works on three levels: durable facts in every prompt, semantic vector
+search over the whole history (toggle with `JARVIS_VECTOR_MEMORY=0`), and FTS5
+keyword search as a fallback. After every dialogue the model extracts new facts
+by itself (`JARVIS_AUTO_FACTS=0` disables). The model can call tools
+(`JARVIS_TOOLS=0` disables): reminders, facts, memory search.
 
 ## Memory model
 

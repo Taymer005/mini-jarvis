@@ -1,16 +1,18 @@
 # mini-jarvis
 
 [![CI](https://github.com/Taymer005/mini-jarvis/actions/workflows/ci.yml/badge.svg)](https://github.com/Taymer005/mini-jarvis/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![README на русском](https://img.shields.io/badge/README-%D0%BD%D0%B0%20%D1%80%D1%83%D1%81%D1%81%D0%BA%D0%BE%D0%BC-blue)](README.ru.md)
 
-A private AI assistant that lives on **your** machine and works from **your phone**.
+**A private AI assistant that lives on your machine and works from your phone.**
 Telegram bot + local LLM (Ollama) + long-term memory (SQLite). No cloud APIs, no
 subscriptions, no limits — every byte stays on your hardware.
 
 ```
-You (voice): "Напомни через час позвонить маме"
-Jarvis:      ⏰ Will remind you in 1h 0m: позвонить маме
+You (voice): "Remind me in an hour to call mom"
+Jarvis:      ⏰ Will remind you in 1h 0m: call mom
 
-You (photo): [screenshot of a contract] what does clause 4 mean?
+You (photo): [contract screenshot] what does clause 4 mean?
 Jarvis:      Clause 4 limits liability to the fees paid in the last 12 months…
 
 You: my name is Alex, I live in Tallinn
@@ -27,26 +29,92 @@ Jarvis: You told me you live in Tallinn.
 | Monthly cost | $20+ | **$0** |
 | Usage limits | Yes | **Unlimited** |
 | Works offline | No | **Yes** (except Telegram delivery) |
+| Voice + photos + memory | Paid tiers only | **Included, free** |
 
-## Install (one command)
-
-```bash
-git clone https://github.com/Taymer005/mini-jarvis && cd mini-jarvis && sh install.sh
-```
-
-Then get a token from [@BotFather](https://t.me/BotFather) and run:
+## Quick start (2 minutes)
 
 ```bash
-BOT_TOKEN=<your-token> .venv/bin/python bot.py
+git clone https://github.com/Taymer005/mini-jarvis && cd mini-jarvis
+sh install.sh
+BOT_TOKEN=<token from @BotFather> .venv/bin/python bot.py
 ```
 
-Open Telegram on your phone — Jarvis is there.
+Open Telegram on your phone — Jarvis is already there.
+
+### Platform guides
 
 <details>
-<summary>Docker instead</summary>
+<summary><b>macOS</b></summary>
 
 ```bash
-BOT_TOKEN=<your-token> JARVIS_MODEL=llama3.2:3b docker compose up -d --build
+brew install ollama ffmpeg python@3.12
+brew services start ollama
+ollama pull llama3.2:3b && ollama pull llava:7b
+git clone https://github.com/Taymer005/mini-jarvis && cd mini-jarvis
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-voice.txt
+BOT_TOKEN=<token> .venv/bin/python bot.py
+```
+
+Run at login (background daemon):
+
+```bash
+cp deploy/com.taymer005.jarvis.plist ~/Library/LaunchAgents/
+# put your token inside the plist, then:
+launchctl load ~/Library/LaunchAgents/com.taymer005.jarvis.plist
+```
+
+</details>
+
+<details>
+<summary><b>Linux</b></summary>
+
+```bash
+curl -fsSL https://ollama.com/install.sh | sh
+sudo apt install -y ffmpeg python3-venv
+ollama pull llama3.2:3b && ollama pull llava:7b
+git clone https://github.com/Taymer005/mini-jarvis && cd mini-jarvis
+sh install.sh
+BOT_TOKEN=<token> .venv/bin/python bot.py
+```
+
+Run as a service (starts on boot):
+
+```bash
+sudo cp deploy/jarvis.service /etc/systemd/system/
+# put your token inside the unit file, then:
+sudo systemctl daemon-reload && sudo systemctl enable --now jarvis
+```
+
+Works great on a Raspberry Pi 5 ($80) — the perfect always-on Jarvis box.
+
+</details>
+
+<details>
+<summary><b>Windows (WSL2)</b></summary>
+
+```powershell
+wsl --install -d Ubuntu
+```
+
+Then follow the Linux guide above inside the Ubuntu window.
+Docker Desktop users: just `docker compose up -d --build` with `BOT_TOKEN` set.
+
+</details>
+
+<details>
+<summary><b>Phone-only setup (no computer at home?)</b></summary>
+
+Rent a $4–5 VPS (any provider), follow the Linux guide, done. Your Jarvis runs
+24/7 in a datacenter, you control it from your phone — and it still costs less
+than one month of a cloud assistant.
+
+</details>
+
+<details>
+<summary><b>Docker (any OS)</b></summary>
+
+```bash
+BOT_TOKEN=<token> docker compose up -d --build
 ```
 
 </details>
@@ -54,15 +122,33 @@ BOT_TOKEN=<your-token> JARVIS_MODEL=llama3.2:3b docker compose up -d --build
 ## Features
 
 - 🧠 **Long-term memory** — FTS5 keyword recall over your entire history + durable facts (name, city, preferences)
-- 🎙 **Voice messages** — speak instead of typing (optional faster-whisper, fully local)
-- 📷 **Photo understanding** — send screenshots or photos; a local vision model (llava) reads them
+- 🎙 **Voice messages** — speak instead of typing (faster-whisper, fully local)
+- 📷 **Photo understanding** — screenshots, documents, receipts; a local vision model (llava) reads them
 - ⏰ **Reminders** — `/remind 10m drink water`, delivered to your phone
-- 🔀 **Model switching** — `/model` to list and swap local models on the fly
+- 📝 **Chat summaries** — `/summary` condenses the last hours of conversation
+- 🔀 **Model switching** — `/model` lists and swaps local models on the fly
+- 📊 **/stats** — what Jarvis remembers about you
 - 🔐 **You own the data** — `/export` downloads everything as JSON, `/forget` wipes it
+- 📱 **Phone-first** — compact replies, typing indicators, everything controlled from the chat
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| *(just talk)* | Chat with memory and facts |
+| *(voice message)* | Transcribed locally, then answered |
+| *(photo + caption)* | Analysed by the local vision model |
+| `/remind 1h30m call mom` | Set a reminder (s/m/h/d, combinable) |
+| `/reminders` | List pending reminders |
+| `/summary` | Summarize recent conversation |
+| `/model [name]` | Show or switch the local LLM |
+| `/stats` | Message/fact/reminder counts |
+| `/export` | Download all your data (JSON) |
+| `/forget` | Wipe everything Jarvis knows about you |
 
 ## Requirements
 
-- Any machine: a laptop, a mini-PC, a Raspberry Pi 5, or a $5 VPS
+- Any machine: laptop, mini-PC, Raspberry Pi 5, or a $5 VPS
 - [Ollama](https://ollama.com) (installed automatically by `install.sh`)
 - Optional for voice: `ffmpeg` on the host
 
@@ -70,17 +156,28 @@ BOT_TOKEN=<your-token> JARVIS_MODEL=llama3.2:3b docker compose up -d --build
 
 | Store | What | Where |
 |---|---|---|
-| `messages` | Full chat history (text, voice transcripts, photos) | SQLite |
+| `messages` | Full history (text, voice transcripts, photos) | SQLite |
 | `messages_fts` | Keyword index for recall | SQLite FTS5 |
 | `facts` | Durable facts | SQLite |
 | `reminders` | Scheduled nudges | SQLite |
 
 ## Roadmap
 
-- [ ] Photo recall ("show me the photo of the receipt from March")
+- [ ] Photo recall ("show me the receipt from March")
 - [ ] Email/IMAP channel
 - [ ] Group-chat mode
 - [ ] Proactive daily briefing
+
+## Support the project 💛
+
+mini-jarvis is free and will stay free. If it saved you money on subscriptions,
+consider a TON donation — it keeps development alive:
+
+**TON:** `UQCS0hP75N7YMTd91tXhPATDMObzFqx0Dz-TBLAEi0iC4KSx`
+
+Scan with any TON wallet (Tonkeeper, @wallet, MyTonWallet):
+
+<p align="center"><img src="docs/donate-qr.png" alt="TON donation QR code" width="220"></p>
 
 ## License
 

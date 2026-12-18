@@ -39,6 +39,7 @@ HELP_TEXT = (
     "<b>Commands</b>\n"
     "/remind 10m drink water — set a reminder (s/m/h/d)\n"
     "/reminders — list pending reminders\n"
+    "/summary — summarize recent conversation\n"
     "/model — show or switch the local model\n"
     "/stats — what I remember about you\n"
     "/export — download your data as JSON\n"
@@ -84,6 +85,30 @@ async def list_reminders(message: Message) -> None:
     now = time.time()
     lines = [f"• {t} — in {reminders_mod.format_due(due, now)}" for t, due in pending]
     await message.answer("\n".join(lines))
+
+
+@dp.message(Command("summary"))
+async def summary_cmd(message: Message) -> None:
+    if not llm_available():
+        await message.answer("Ollama is not reachable. Start it first: `ollama serve`")
+        return
+    history = memory.recent(conn, message.chat.id, limit=40)
+    if len(history) < 3:
+        await message.answer("Not enough conversation yet to summarize.")
+        return
+    await message.answer("Summarizing…")
+    transcript = "\n".join(f"{m['role']}: {m['content']}" for m in history)
+    try:
+        reply = await asyncio.to_thread(
+            chat,
+            [{"role": "user", "content": f"Summarize this conversation in 5 compact bullet points:\n\n{transcript}"}],
+            [],
+            [],
+        )
+    except Exception as exc:
+        log.error("Summary call failed: %s", exc)
+        reply = "The local model failed. Is Ollama running?"
+    await message.answer(reply[:4000])
 
 
 @dp.message(Command("model"))

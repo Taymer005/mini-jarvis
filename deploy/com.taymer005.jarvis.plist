@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.taymer005.jarvis</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/USERNAME/mini-jarvis/.venv/bin/python</string>
+        <string>bot.py</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>/Users/USERNAME/mini-jarvis</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>BOT_TOKEN</key>
+        <string>PASTE_YOUR_TOKEN_HERE</string>
+        <key>OLLAMA_URL</key>
+        <string>http://127.0.0.1:11434</string>
+    </dict>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/tmp/jarvis.log</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/jarvis.log</string>
+</dict>
+</plist>

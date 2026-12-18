@@ -2,46 +2,46 @@
 
 [![CI](https://github.com/Taymer005/mini-jarvis/actions/workflows/ci.yml/badge.svg)](https://github.com/Taymer005/mini-jarvis/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![README на русском](https://img.shields.io/badge/README-%D0%BD%D0%B0%20%D1%80%D1%83%D1%81%D1%81%D0%BA%D0%BE%D0%BC-blue)](README.ru.md)
+[![README in English](https://img.shields.io/badge/README-in_English-blue)](README.en.md)
 
-**A private AI assistant that lives on your machine and works from your phone.**
-Telegram bot + local LLM (Ollama) + long-term memory (SQLite). No cloud APIs, no
-subscriptions, no limits — every byte stays on your hardware.
+**Приватный ИИ-ассистент, который живёт на вашем железе и работает с вашего телефона.**
+Telegram-бот + локальная LLM (Ollama) + долговременная память (SQLite). Ни облачных
+API, ни подписок, ни лимитов — каждый байт остаётся на вашей технике.
 
 ```
-You (voice): "Remind me in an hour to call mom"
-Jarvis:      ⏰ Will remind you in 1h 0m: call mom
+Вы (голос): «Напомни через час позвонить маме»
+Jarvis:     ⏰ Напомню через 1ч 0м: позвонить маме
 
-You (photo): [contract screenshot] what does clause 4 mean?
-Jarvis:      Clause 4 limits liability to the fees paid in the last 12 months…
+Вы (фото): [скриншот договора] что значит пункт 4?
+Jarvis:    Пункт 4 ограничивает ответственность суммой, уплаченной за последние 12 месяцев…
 
-You: my name is Alex, I live in Tallinn
-Jarvis: Noted, Alex.
-You: where do I live?
-Jarvis: You told me you live in Tallinn.
+Вы: меня зовут Алексей, я живу в Таллине
+Jarvis: Записал, Алексей.
+Вы: а где я живу?
+Jarvis: Вы говорили, что живёте в Таллине.
 ```
 
-## Why it's different
+## Чем это отличается
 
-| | Cloud assistants | mini-jarvis |
+| | Облачные ассистенты | mini-jarvis |
 |---|---|---|
-| Your messages leave your device | Always | **Never** |
-| Monthly cost | $20+ | **$0** |
-| Usage limits | Yes | **Unlimited** |
-| Works offline | No | **Yes** (except Telegram delivery) |
-| Voice + photos + memory | Paid tiers only | **Included, free** |
+| Ваши сообщения уходят с устройства | Всегда | **Никогда** |
+| Цена в месяц | $20+ | **$0** |
+| Лимиты использования | Есть | **Без лимитов** |
+| Работает офлайн | Нет | **Да** (кроме доставки в Telegram) |
+| Голос + фото + память | Только в платных тарифах | **Всё включено, бесплатно** |
 
-## Quick start (2 minutes)
+## Быстрый старт (2 минуты)
 
 ```bash
 git clone https://github.com/Taymer005/mini-jarvis && cd mini-jarvis
 sh install.sh
-BOT_TOKEN=<token from @BotFather> .venv/bin/python bot.py
+BOT_TOKEN=<токен от @BotFather> .venv/bin/python bot.py
 ```
 
-Open Telegram on your phone — Jarvis is already there.
+Открываете Telegram на телефоне — Jarvis уже там.
 
-### Platform guides
+### Гайды по платформам
 
 <details>
 <summary><b>macOS</b></summary>
@@ -52,14 +52,14 @@ brew services start ollama
 ollama pull llama3.2:3b && ollama pull llava:7b
 git clone https://github.com/Taymer005/mini-jarvis && cd mini-jarvis
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-voice.txt
-BOT_TOKEN=<token> .venv/bin/python bot.py
+BOT_TOKEN=<токен> .venv/bin/python bot.py
 ```
 
-Run at login (background daemon):
+Автозапуск при входе в систему:
 
 ```bash
 cp deploy/com.taymer005.jarvis.plist ~/Library/LaunchAgents/
-# put your token inside the plist, then:
+# впишите свой токен в plist, затем:
 launchctl load ~/Library/LaunchAgents/com.taymer005.jarvis.plist
 ```
 
@@ -74,18 +74,18 @@ sudo apt install -y ffmpeg python3-venv
 ollama pull llama3.2:3b && ollama pull llava:7b
 git clone https://github.com/Taymer005/mini-jarvis && cd mini-jarvis
 sh install.sh
-BOT_TOKEN=<token> .venv/bin/python bot.py
+BOT_TOKEN=<токен> .venv/bin/python bot.py
 ```
 
-Run as a service (starts on boot):
+Как сервис (стартует при загрузке):
 
 ```bash
 sudo cp deploy/jarvis.service /etc/systemd/system/
-# put your token inside the unit file, then:
+# впишите свой токен в unit-файл, затем:
 sudo systemctl daemon-reload && sudo systemctl enable --now jarvis
 ```
 
-Works great on a Raspberry Pi 5 ($80) — the perfect always-on Jarvis box.
+Идеально живёт на Raspberry Pi 5 (~8 000 ₽) — постоянный Jarvis за копейки.
 
 </details>
 
@@ -96,89 +96,95 @@ Works great on a Raspberry Pi 5 ($80) — the perfect always-on Jarvis box.
 wsl --install -d Ubuntu
 ```
 
-Then follow the Linux guide above inside the Ubuntu window.
-Docker Desktop users: just `docker compose up -d --build` with `BOT_TOKEN` set.
+Дальше — гайд для Linux выше прямо в окне Ubuntu.
+Пользователи Docker Desktop: просто `docker compose up -d --build` с заданным `BOT_TOKEN`.
 
 </details>
 
 <details>
-<summary><b>Phone-only setup (no computer at home?)</b></summary>
+<summary><b>Только телефон (нет компьютера дома?)</b></summary>
 
-Rent a $4–5 VPS (any provider), follow the Linux guide, done. Your Jarvis runs
-24/7 in a datacenter, you control it from your phone — and it still costs less
-than one month of a cloud assistant.
+Возьмите VPS за $4–5 у любого провайдера, пройдите Linux-гайд — готово. Jarvis
+работает 24/7 в дата-центре, а вы управляете им с телефона. Всё равно дешевле
+одного месяца облачного ассистента.
 
 </details>
 
 <details>
-<summary><b>Docker (any OS)</b></summary>
+<summary><b>Docker (любая ОС)</b></summary>
 
 ```bash
-BOT_TOKEN=<token> docker compose up -d --build
+BOT_TOKEN=<токен> docker compose up -d --build
 ```
 
 </details>
 
-## Features
+## Возможности
 
-- 🧠 **Long-term memory** — FTS5 keyword recall over your entire history + durable facts (name, city, preferences)
-- 🎙 **Voice messages** — speak instead of typing (faster-whisper, fully local)
-- 📷 **Photo understanding** — screenshots, documents, receipts; a local vision model (llava) reads them
-- ⏰ **Reminders** — `/remind 10m drink water`, delivered to your phone
-- 📝 **Chat summaries** — `/summary` condenses the last hours of conversation
-- 🔀 **Model switching** — `/model` lists and swaps local models on the fly
-- 📊 **/stats** — what Jarvis remembers about you
-- 🔐 **You own the data** — `/export` downloads everything as JSON, `/forget` wipes it
-- 📱 **Phone-first** — compact replies, typing indicators, everything controlled from the chat
+- 🧠 **Долговременная память** — поиск по всей истории (FTS5) + прочные факты (имя, город, предпочтения)
+- 🎙 **Голосовые сообщения** — говорите вместо печати (faster-whisper, полностью локально)
+- 📷 **Понимание фото** — скриншоты, документы, чеки; локальная vision-модель (llava) их читает
+- ⏰ **Напоминания** — `/remind 10m выпить воду`, придут в Telegram
+- 📝 **Саммари чата** — `/summary` сожмёт последние часы разговора в выжимку
+- 🔀 **Смена модели** — `/model` показывает и переключает локальные модели на лету
+- 📊 **/stats** — что Jarvis помнит о вас
+- 🔐 **Данные принадлежат вам** — `/export` выгружает всё в JSON, `/forget` стирает
+- 📱 **Всё ради телефона** — компактные ответы, индикатор «печатает», всё управление из чата
 
-## Commands
+## Команды
 
-| Command | What it does |
+| Команда | Что делает |
 |---|---|
-| *(just talk)* | Chat with memory and facts |
-| *(voice message)* | Transcribed locally, then answered |
-| *(photo + caption)* | Analysed by the local vision model |
-| `/remind 1h30m call mom` | Set a reminder (s/m/h/d, combinable) |
-| `/reminders` | List pending reminders |
-| `/summary` | Summarize recent conversation |
-| `/model [name]` | Show or switch the local LLM |
-| `/stats` | Message/fact/reminder counts |
-| `/export` | Download all your data (JSON) |
-| `/forget` | Wipe everything Jarvis knows about you |
+| *(просто пишите)* | Диалог с памятью и фактами |
+| *(голосовое)* | Локально распознаётся, потом отвечается |
+| *(фото + подпись)* | Анализ локальной vision-моделью |
+| `/remind 1h30m позвонить маме` | Напоминание (с/м/ч/д, можно комбинировать) |
+| `/reminders` | Список активных напоминаний |
+| `/summary` | Саммари недавнего разговора |
+| `/model [имя]` | Показать или сменить локальную LLM |
+| `/stats` | Сколько сообщений/фактов/напоминаний |
+| `/export` | Скачать все ваши данные (JSON) |
+| `/forget` | Стереть всё, что Jarvis о вас знает |
 
-## Requirements
+## Требования
 
-- Any machine: laptop, mini-PC, Raspberry Pi 5, or a $5 VPS
-- [Ollama](https://ollama.com) (installed automatically by `install.sh`)
-- Optional for voice: `ffmpeg` on the host
+- Любая машина: ноутбук, мини-ПК, Raspberry Pi 5 или VPS за $5
+- [Ollama](https://ollama.com) (ставится автоматически через `install.sh`)
+- Для голоса (опционально): `ffmpeg` на хосте
 
-## Memory model
+## Модель памяти
 
-| Store | What | Where |
+| Хранилище | Что | Где |
 |---|---|---|
-| `messages` | Full history (text, voice transcripts, photos) | SQLite |
-| `messages_fts` | Keyword index for recall | SQLite FTS5 |
-| `facts` | Durable facts | SQLite |
-| `reminders` | Scheduled nudges | SQLite |
+| `messages` | Вся история (текст, расшифровки голоса, фото) | SQLite |
+| `messages_fts` | Ключевой индекс для поиска | SQLite FTS5 |
+| `facts` | Прочные факты | SQLite |
+| `reminders` | Напоминания | SQLite |
 
-## Roadmap
+## Роадмап
 
-- [ ] Photo recall ("show me the receipt from March")
-- [ ] Email/IMAP channel
-- [ ] Group-chat mode
-- [ ] Proactive daily briefing
+- [ ] Воспоминания по фото («покажи чек из марта»)
+- [ ] Канал Email/IMAP
+- [ ] Режим групповых чатов
+- [ ] Проактивный утренний брифинг
 
-## Support the project 💛
+## Поддержать проект 💛
 
-mini-jarvis is free and will stay free. If it saved you money on subscriptions,
-consider a TON donation — it keeps development alive:
+mini-jarvis бесплатен и останется бесплатным. Если он сэкономил вам деньги на
+подписках — можно поддержать разработку донатом в TON:
 
 **TON:** `UQCS0hP75N7YMTd91tXhPATDMObzFqx0Dz-TBLAEi0iC4KSx`
 
-Scan with any TON wallet (Tonkeeper, @wallet, MyTonWallet):
+Отсканируйте QR или просто **нажмите на него с телефона** — откроется Tonkeeper:
 
-<p align="center"><img src="docs/donate-qr.png" alt="TON donation QR code" width="220"></p>
+<p align="center">
+  <a href="https://app.tonkeeper.com/transfer/UQCS0hP75N7YMTd91tXhPATDMObzFqx0Dz-TBLAEi0iC4KSx">
+    <img src="docs/donate-qr.png" alt="Задонатить через Tonkeeper" width="220">
+  </a>
+</p>
 
-## License
+<p align="center"><a href="https://app.tonkeeper.com/transfer/UQCS0hP75N7YMTd91tXhPATDMObzFqx0Dz-TBLAEi0iC4KSx">📲 Открыть в Tonkeeper</a> · <a href="ton://transfer/UQCS0hP75N7YMTd91tXhPATDMObzFqx0Dz-TBLAEi0iC4KSx">ton:// ссылка</a></p>
 
-MIT — see [LICENSE](LICENSE).
+## Лицензия
+
+MIT — см. [LICENSE](LICENSE).

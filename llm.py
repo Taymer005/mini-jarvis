@@ -6,6 +6,8 @@ import httpx
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
 MODEL = os.getenv("JARVIS_MODEL", "llama3.2:3b")
+VISION_MODEL = os.getenv("JARVIS_VISION_MODEL", "llava:7b")
+WHISPER_MODEL = os.getenv("JARVIS_WHISPER_MODEL", "small")
 
 SYSTEM_PROMPT = (
     "You are Jarvis, a private assistant running fully on the user's own machine. "
@@ -23,6 +25,21 @@ def available(timeout: float = 3.0) -> bool:
         return False
 
 
+def set_model(name: str) -> None:
+    global MODEL
+    MODEL = name
+
+
+def known_models() -> list[str]:
+    try:
+        with httpx.Client(timeout=10.0) as client:
+            resp = client.get(f"{OLLAMA_URL}/api/tags")
+            resp.raise_for_status()
+            return [m["name"] for m in resp.json().get("models", [])]
+    except httpx.HTTPError:
+        return []
+
+
 def chat(history: list[dict], memory: list[str], known_facts: list[str]) -> str:
     context = ""
     if known_facts:
@@ -38,6 +55,26 @@ def chat(history: list[dict], memory: list[str], known_facts: list[str]) -> str:
         resp = client.post(
             f"{OLLAMA_URL}/api/chat",
             json={"model": MODEL, "messages": messages, "stream": False},
+        )
+        resp.raise_for_status()
+        return resp.json()["message"]["content"]
+
+
+def vision_chat(image_b64: str, caption: str, known_facts: list[str]) -> str:
+    prompt = (
+        (f"FACTS about the user: " + "; ".join(known_facts) + "\n") if known_facts else ""
+    ) + f"The user sent a photo with the caption: {caption}"
+    with httpx.Client(timeout=180.0) as client:
+        resp = client.post(
+            f"{OLLAMA_URL}/api/chat",
+            json={
+                "model": VISION_MODEL,
+                "messages": [
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "user", "content": prompt, "images": [image_b64]},
+                ],
+                "stream": False,
+            },
         )
         resp.raise_for_status()
         return resp.json()["message"]["content"]

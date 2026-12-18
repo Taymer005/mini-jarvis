@@ -1,0 +1,18 @@
+[Unit]
+Description=mini-jarvis — private Telegram AI assistant
+After=network-online.target ollama.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=%i
+WorkingDirectory=/opt/mini-jarvis
+Environment=BOT_TOKEN=PASTE_YOUR_TOKEN_HERE
+Environment=OLLAMA_URL=http://127.0.0.1:11434
+Environment=JARVIS_MODEL=llama3.2:3b
+ExecStart=/opt/mini-jarvis/.venv/bin/python bot.py
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

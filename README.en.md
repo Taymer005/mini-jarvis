@@ -1,7 +1,6 @@
 # mini-jarvis
 
 [![CI](https://github.com/Taymer005/mini-jarvis/actions/workflows/ci.yml/badge.svg)](https://github.com/Taymer005/mini-jarvis/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![README на русском](https://img.shields.io/badge/README-%D0%BD%D0%B0%20%D1%80%D1%83%D1%81%D1%81%D0%BA%D0%BE%D0%BC-blue)](README.md)
 
 **A private AI assistant that lives on your machine and works from your phone.**
@@ -10,7 +9,7 @@ subscriptions, no limits — every byte stays on your hardware.
 
 ```
 You (voice): "Remind me in an hour to call mom"
-Jarvis:      ⏰ Will remind you in 1h 0m: call mom
+Jarvis:      ⌛ Will remind you in 1h 0m: call mom
 
 You (photo): [contract screenshot] what does clause 4 mean?
 Jarvis:      Clause 4 limits liability to the fees paid in the last 12 months…
@@ -102,7 +101,7 @@ Docker Desktop users: just `docker compose up -d --build` with `BOT_TOKEN` set.
 </details>
 
 <details>
-<summary><b>💸 Fully free, phone-only</b></summary>
+<summary><b>★ Fully free, phone-only</b></summary>
 
 **Option 1 — Android: Jarvis lives right on your phone (Termux)**
 
@@ -144,7 +143,7 @@ Hugging Face Space — no card required, no monthly limits:
 
 1. Account at [huggingface.co](https://huggingface.co/join) — free, no card
 2. **New Space** → SDK: **Docker** → Empty
-3. Upload via the web UI (works from a phone): `bot.py`, `llm.py`, `memory.py`, `reminders.py`, `voice.py`, `requirements.txt` and this `Dockerfile`:
+3. Upload via the web UI (works from a phone): the `jarvis/` folder, `bot.py`, `requirements.txt` and this `Dockerfile`:
 
 ```dockerfile
 FROM python:3.11-slim
@@ -152,7 +151,8 @@ RUN apt-get update && apt-get install -y curl ffmpeg && curl -fsSL https://ollam
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
-COPY bot.py llm.py memory.py reminders.py voice.py ./
+COPY jarvis/ jarvis/
+COPY bot.py ./
 ENV OLLAMA_URL=http://127.0.0.1:11434
 CMD ollama serve & sleep 5 && ollama pull qwen2.5:1.5b && python bot.py
 ```
@@ -184,15 +184,15 @@ BOT_TOKEN=<token> docker compose up -d --build
 
 ## Features
 
-- 🧠 **Long-term memory** — FTS5 keyword recall over your entire history + durable facts (name, city, preferences)
-- 🎙 **Voice messages** — speak instead of typing (faster-whisper, fully local)
-- 📷 **Photo understanding** — screenshots, documents, receipts; a local vision model (llava) reads them
-- ⏰ **Reminders** — `/remind 10m drink water`, delivered to your phone
-- 📝 **Chat summaries** — `/summary` condenses the last hours of conversation
-- 🔀 **Model switching** — `/model` lists and swaps local models on the fly
-- 📊 **/stats** — what Jarvis remembers about you
-- 🔐 **You own the data** — `/export` downloads everything as JSON, `/forget` wipes it
-- 📱 **Phone-first** — compact replies, typing indicators, everything controlled from the chat
+- ✦ **Long-term memory** — FTS5 keyword recall over your entire history + durable facts (name, city, preferences)
+- ♪ **Voice messages** — speak instead of typing (faster-whisper, fully local)
+- ▣ **Photo understanding** — screenshots, documents, receipts; a local vision model (llava) reads them
+- ⌛ **Reminders** — `/remind 10m drink water`, delivered to your phone
+- ✎ **Chat summaries** — `/summary` condenses the last hours of conversation
+- ⇄ **Model switching** — `/model` lists and swaps local models on the fly
+- ▤ **/stats** — what Jarvis remembers about you
+- ✓ **You own the data** — `/export` downloads everything as JSON, `/forget` wipes it
+- ⌨ **Phone-first** — compact replies, typing indicators, everything controlled from the chat
 
 ## Commands
 
@@ -204,6 +204,7 @@ BOT_TOKEN=<token> docker compose up -d --build
 | `/remind 1h30m call mom` | Set a reminder (s/m/h/d, combinable) |
 | `/reminders` | List pending reminders |
 | `/summary` | Summarize recent conversation |
+| `/lang ru` · `/lang en` | Reply language (defaults to yours) |
 | `/model [name]` | Show or switch the local LLM |
 | `/stats` | Message/fact/reminder counts |
 | `/export` | Download all your data (JSON) |
@@ -214,6 +215,26 @@ BOT_TOKEN=<token> docker compose up -d --build
 - Any machine: laptop, mini-PC, Raspberry Pi 5, or a $5 VPS
 - [Ollama](https://ollama.com) (installed automatically by `install.sh`)
 - Optional for voice: `ffmpeg` on the host
+
+## Architecture
+
+```
+bot.py                 — entry point (5 lines)
+jarvis/
+  config.py            — all configuration from environment variables
+  app.py               — dispatcher wiring, reminder worker
+  handlers.py          — every Telegram handler on a single Router
+  db.py                — memory: SQLite + FTS5 + facts + reminders + settings
+  llm.py               — local models: chat and vision via Ollama
+  speech.py            — voice via faster-whisper (optional)
+  reminders.py         — duration parser (including "10m", "2h", "1d")
+  i18n.py              — every string in EN and RU, automatic language detection
+tests/                 — 21 tests: db, reminders, i18n
+```
+
+The reply language adapts automatically: write in Russian — Jarvis answers in
+Russian; write in English — it answers in English. `/lang ru` and `/lang en`
+switch it manually.
 
 ## Memory model
 
@@ -231,7 +252,7 @@ BOT_TOKEN=<token> docker compose up -d --build
 - [ ] Group-chat mode
 - [ ] Proactive daily briefing
 
-## Support the project 💛
+## Support the project ★
 
 mini-jarvis is free and will stay free. If it saved you money on subscriptions,
 consider a TON donation — it keeps development alive:
@@ -246,8 +267,5 @@ Scan the QR or just **tap it on your phone** — it opens Tonkeeper:
   </a>
 </p>
 
-<p align="center"><a href="https://app.tonkeeper.com/transfer/UQCS0hP75N7YMTd91tXhPATDMObzFqx0Dz-TBLAEi0iC4KSx">📲 Open in Tonkeeper</a> · <a href="ton://transfer/UQCS0hP75N7YMTd91tXhPATDMObzFqx0Dz-TBLAEi0iC4KSx">ton:// link</a></p>
+<p align="center"><a href="https://app.tonkeeper.com/transfer/UQCS0hP75N7YMTd91tXhPATDMObzFqx0Dz-TBLAEi0iC4KSx">→ Open in Tonkeeper</a> · <a href="ton://transfer/UQCS0hP75N7YMTd91tXhPATDMObzFqx0Dz-TBLAEi0iC4KSx">ton:// link</a></p>
 
-## License
-
-MIT — see [LICENSE](LICENSE).

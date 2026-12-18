@@ -5,9 +5,13 @@ import sqlite3
 import time
 from pathlib import Path
 
-DB_PATH = Path(__file__).parent / "jarvis.db"
+DEFAULT_DB_PATH = Path(__file__).parent.parent / "jarvis.db"
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS settings (
+    chat_id INTEGER PRIMARY KEY,
+    lang TEXT NOT NULL DEFAULT 'en'
+);
 CREATE TABLE IF NOT EXISTS messages (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     chat_id INTEGER NOT NULL,
@@ -38,11 +42,25 @@ END;
 """
 
 
-def connect(db_path: Path = DB_PATH) -> sqlite3.Connection:
-    conn = sqlite3.connect(db_path)
+def connect(db_path: Path | str | None = None) -> sqlite3.Connection:
+    conn = sqlite3.connect(db_path or DEFAULT_DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
     return conn
+
+
+def get_lang(conn: sqlite3.Connection, chat_id: int) -> str:
+    row = conn.execute("SELECT lang FROM settings WHERE chat_id = ?", (chat_id,)).fetchone()
+    return row["lang"] if row else "en"
+
+
+def set_lang(conn: sqlite3.Connection, chat_id: int, lang: str) -> None:
+    conn.execute(
+        "INSERT INTO settings (chat_id, lang) VALUES (?, ?) "
+        "ON CONFLICT(chat_id) DO UPDATE SET lang = excluded.lang",
+        (chat_id, lang),
+    )
+    conn.commit()
 
 
 def save_message(conn: sqlite3.Connection, chat_id: int, role: str, content: str) -> None:
@@ -95,8 +113,11 @@ def facts(conn: sqlite3.Connection, chat_id: int, limit: int = 20) -> list[str]:
 
 
 def forget(conn: sqlite3.Connection, chat_id: int) -> None:
-    for table in ("messages", "messages_fts", "facts"):
-        conn.execute(f"DELETE FROM {table} WHERE {'rowid' if table.endswith('fts') else 'chat_id'} = ?", (chat_id,))
+    for table in ("messages", "messages_fts", "facts", "reminders", "settings"):
+        if table.endswith("fts"):
+            conn.execute("DELETE FROM messages_fts WHERE rowid IN (SELECT id FROM messages WHERE chat_id = ?)", (chat_id,))
+        else:
+            conn.execute(f"DELETE FROM {table} WHERE chat_id = ?", (chat_id,))
     conn.commit()
 
 

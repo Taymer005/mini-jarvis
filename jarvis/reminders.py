@@ -2,8 +2,8 @@
 
 import re
 
-DURATION_RE = re.compile(r"(\d+)\s*([smhd])", re.IGNORECASE)
-UNIT_SECONDS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
+DURATION_RE = re.compile(r"(\d+)\s*([смчдsmhd])", re.IGNORECASE)
+UNIT_SECONDS = {"s": 1, "m": 60, "h": 3600, "d": 86400, "с": 1, "м": 60, "ч": 3600, "д": 86400}
 
 
 def parse_duration(text: str) -> float | None:

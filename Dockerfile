@@ -6,6 +6,7 @@ WORKDIR /app
 COPY requirements.txt requirements-voice.txt ./
 RUN pip install --no-cache-dir -r requirements.txt -r requirements-voice.txt
 
-COPY bot.py llm.py memory.py reminders.py voice.py ./
+COPY jarvis/ jarvis/
+COPY bot.py ./
 
 CMD ["python", "bot.py"]

@@ -1,6 +1,6 @@
 import json
 
-import memory
+from jarvis import db as memory
 
 
 def test_save_and_recent(tmp_path):

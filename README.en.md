@@ -137,6 +137,40 @@ Oracle gives away a VPS free forever (up to 4 ARM cores and 24 GB RAM in Always 
 
 Result: Jarvis runs 24/7 in the cloud, your phone just opens Telegram. You pay **$0**.
 
+**Option 3 — no card at all: Hugging Face Spaces (also works in Russia)**
+
+If you can't use a foreign card (e.g. you're in Russia), run Jarvis in a free
+Hugging Face Space — no card required, no monthly limits:
+
+1. Account at [huggingface.co](https://huggingface.co/join) — free, no card
+2. **New Space** → SDK: **Docker** → Empty
+3. Upload via the web UI (works from a phone): `bot.py`, `llm.py`, `memory.py`, `reminders.py`, `voice.py`, `requirements.txt` and this `Dockerfile`:
+
+```dockerfile
+FROM python:3.11-slim
+RUN apt-get update && apt-get install -y curl ffmpeg && curl -fsSL https://ollama.com/install.sh | sh
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+COPY bot.py llm.py memory.py reminders.py voice.py ./
+ENV OLLAMA_URL=http://127.0.0.1:11434
+CMD ollama serve & sleep 5 && ollama pull qwen2.5:1.5b && python bot.py
+```
+
+4. **Settings → Variables and secrets** → Secret: `BOT_TOKEN` (the token never enters the code)
+5. Spaces sleep after 48 idle hours: set a free ping on [cron-job.org](https://cron-job.org)
+   every 10 minutes to your Space URL — it will never sleep
+
+Honest caveats: on the free 2 vCPU stick to a small model (`qwen2.5:1.5b`),
+replies are slower, and a cold start takes a couple of minutes to load the model.
+The price is still $0 with no card.
+
+**Option 4 — an old Android as a home server**
+
+An old Android lying around the house is a ready-made free server: plug it in,
+run Option 1 (Termux) on it, and your iPhone just opens Telegram. No cards, no
+datacenters, no monthly bills.
+
 </details>
 
 <details>

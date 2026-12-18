@@ -14,4 +14,5 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt pytest
-      - run: python -m pytest test_memory.py -q
+      - run: python -m pytest tests/ -q
+      - run: python -c "import bot; import jarvis.app, jarvis.handlers; print('imports OK')"

@@ -1,7 +1,7 @@
 import time
 
-import reminders
-import memory as memory_mod
+from jarvis import reminders
+from jarvis import db as memory_mod
 
 
 def test_parse_duration_units():

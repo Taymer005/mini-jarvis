@@ -1,7 +1,6 @@
 # mini-jarvis
 
 [![CI](https://github.com/Taymer005/mini-jarvis/actions/workflows/ci.yml/badge.svg)](https://github.com/Taymer005/mini-jarvis/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![README in English](https://img.shields.io/badge/README-in_English-blue)](README.en.md)
 
 **Приватный ИИ-ассистент, который живёт на вашем железе и работает с вашего телефона.**
@@ -10,7 +9,7 @@ API, ни подписок, ни лимитов — каждый байт ост
 
 ```
 Вы (голос): «Напомни через час позвонить маме»
-Jarvis:     ⏰ Напомню через 1ч 0м: позвонить маме
+Jarvis:     ⌛ Напомню через 1ч 0м: позвонить маме
 
 Вы (фото): [скриншот договора] что значит пункт 4?
 Jarvis:    Пункт 4 ограничивает ответственность суммой, уплаченной за последние 12 месяцев…
@@ -102,7 +101,7 @@ wsl --install -d Ubuntu
 </details>
 
 <details>
-<summary><b>💸 Полностью бесплатно, только телефон</b></summary>
+<summary><b>★ Полностью бесплатно, только телефон</b></summary>
 
 **Вариант 1 — Android: Jarvis живёт прямо в телефоне (Termux)**
 
@@ -134,7 +133,7 @@ Oracle из России не работает — нужна зарубежна
 1. Аккаунт на [huggingface.co](https://huggingface.co/join) — бесплатно, карта не требуется
 2. **New Space** → SDK: **Docker** → Empty
 3. Через веб-интерфейс (работает с телефона) загрузите файлы из репозитория:
-   `bot.py`, `llm.py`, `memory.py`, `reminders.py`, `voice.py`, `requirements.txt` и этот `Dockerfile`:
+   папку `jarvis/`, `bot.py`, `requirements.txt` и этот `Dockerfile`:
 
 ```dockerfile
 FROM python:3.11-slim
@@ -142,7 +141,8 @@ RUN apt-get update && apt-get install -y curl ffmpeg && curl -fsSL https://ollam
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
-COPY bot.py llm.py memory.py reminders.py voice.py ./
+COPY jarvis/ jarvis/
+COPY bot.py ./
 ENV OLLAMA_URL=http://127.0.0.1:11434
 CMD ollama serve & sleep 5 && ollama pull qwen2.5:1.5b && python bot.py
 ```
@@ -174,15 +174,15 @@ BOT_TOKEN=<токен> docker compose up -d --build
 
 ## Возможности
 
-- 🧠 **Долговременная память** — поиск по всей истории (FTS5) + прочные факты (имя, город, предпочтения)
-- 🎙 **Голосовые сообщения** — говорите вместо печати (faster-whisper, полностью локально)
-- 📷 **Понимание фото** — скриншоты, документы, чеки; локальная vision-модель (llava) их читает
-- ⏰ **Напоминания** — `/remind 10m выпить воду`, придут в Telegram
-- 📝 **Саммари чата** — `/summary` сожмёт последние часы разговора в выжимку
-- 🔀 **Смена модели** — `/model` показывает и переключает локальные модели на лету
-- 📊 **/stats** — что Jarvis помнит о вас
-- 🔐 **Данные принадлежат вам** — `/export` выгружает всё в JSON, `/forget` стирает
-- 📱 **Всё ради телефона** — компактные ответы, индикатор «печатает», всё управление из чата
+- ✦ **Долговременная память** — поиск по всей истории (FTS5) + прочные факты (имя, город, предпочтения)
+- ♪ **Голосовые сообщения** — говорите вместо печати (faster-whisper, полностью локально)
+- ▣ **Понимание фото** — скриншоты, документы, чеки; локальная vision-модель (llava) их читает
+- ⌛ **Напоминания** — `/remind 10m выпить воду`, придут в Telegram
+- ✎ **Саммари чата** — `/summary` сожмёт последние часы разговора в выжимку
+- ⇄ **Смена модели** — `/model` показывает и переключает локальные модели на лету
+- ▤ **/stats** — что Jarvis помнит о вас
+- ✓ **Данные принадлежат вам** — `/export` выгружает всё в JSON, `/forget` стирает
+- ⌨ **Всё ради телефона** — компактные ответы, индикатор «печатает», всё управление из чата
 
 ## Команды
 
@@ -194,6 +194,7 @@ BOT_TOKEN=<токен> docker compose up -d --build
 | `/remind 1h30m позвонить маме` | Напоминание (с/м/ч/д, можно комбинировать) |
 | `/reminders` | Список активных напоминаний |
 | `/summary` | Саммари недавнего разговора |
+| `/lang ru` · `/lang en` | Язык ответов (по умолчанию — как пишете) |
 | `/model [имя]` | Показать или сменить локальную LLM |
 | `/stats` | Сколько сообщений/фактов/напоминаний |
 | `/export` | Скачать все ваши данные (JSON) |
@@ -204,6 +205,25 @@ BOT_TOKEN=<токен> docker compose up -d --build
 - Любая машина: ноутбук, мини-ПК, Raspberry Pi 5 или VPS за $5
 - [Ollama](https://ollama.com) (ставится автоматически через `install.sh`)
 - Для голоса (опционально): `ffmpeg` на хосте
+
+## Архитектура
+
+```
+bot.py                 — точка входа (5 строк)
+jarvis/
+  config.py            — вся конфигурация из переменных окружения
+  app.py               — сборка диспетчера, воркер напоминаний
+  handlers.py          — все обработчики Telegram на одном Router
+  db.py                — память: SQLite + FTS5 + факты + напоминания + настройки
+  llm.py               — локальные модели: чат и зрение через Ollama
+  speech.py            — голосовые через faster-whisper (опционально)
+  reminders.py         — парсер длительностей (включая «10м», «2ч», «1д»)
+  i18n.py              — все строки на EN и RU, автоопределение языка
+tests/                 — 21 тест: память, напоминания, i18n
+```
+
+Язык ответов подстраивается автоматически: пишете по-русски — Jarvis отвечает
+по-русски, по-английски — по-английски. `/lang ru` и `/lang en` переключают вручную.
 
 ## Модель памяти
 
@@ -221,7 +241,7 @@ BOT_TOKEN=<токен> docker compose up -d --build
 - [ ] Режим групповых чатов
 - [ ] Проактивный утренний брифинг
 
-## Поддержать проект 💛
+## Поддержать проект ★
 
 mini-jarvis бесплатен и останется бесплатным. Если он сэкономил вам деньги на
 подписках — можно поддержать разработку донатом в TON:
@@ -236,8 +256,5 @@ mini-jarvis бесплатен и останется бесплатным. Ес�
   </a>
 </p>
 
-<p align="center"><a href="https://app.tonkeeper.com/transfer/UQCS0hP75N7YMTd91tXhPATDMObzFqx0Dz-TBLAEi0iC4KSx">📲 Открыть в Tonkeeper</a> · <a href="ton://transfer/UQCS0hP75N7YMTd91tXhPATDMObzFqx0Dz-TBLAEi0iC4KSx">ton:// ссылка</a></p>
+<p align="center"><a href="https://app.tonkeeper.com/transfer/UQCS0hP75N7YMTd91tXhPATDMObzFqx0Dz-TBLAEi0iC4KSx">→ Открыть в Tonkeeper</a> · <a href="ton://transfer/UQCS0hP75N7YMTd91tXhPATDMObzFqx0Dz-TBLAEi0iC4KSx">ton:// ссылка</a></p>
 
-## Лицензия
-
-MIT — см. [LICENSE](LICENSE).

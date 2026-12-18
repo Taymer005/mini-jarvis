@@ -102,11 +102,40 @@ Docker Desktop users: just `docker compose up -d --build` with `BOT_TOKEN` set.
 </details>
 
 <details>
-<summary><b>Phone-only setup (no computer at home?)</b></summary>
+<summary><b>💸 Fully free, phone-only</b></summary>
 
-Rent a $4–5 VPS (any provider), follow the Linux guide, done. Your Jarvis runs
-24/7 in a datacenter, you control it from your phone — and it still costs less
-than one month of a cloud assistant.
+**Option 1 — Android: Jarvis lives right on your phone (Termux)**
+
+No computer, no server — the model runs on the phone itself:
+
+```bash
+pkg update -y && pkg install python ollama git ffmpeg
+ollama serve &
+ollama pull llama3.2:3b
+git clone https://github.com/Taymer005/mini-jarvis && cd mini-jarvis
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+termux-wake-lock
+BOT_TOKEN=<token from @BotFather> .venv/bin/python bot.py
+```
+
+Tips so Android doesn't kill Jarvis:
+- run `termux-wake-lock` (already in the guide) — keeps the process awake
+- Settings → Apps → Termux → Battery → "Unrestricted"
+- stick to small models: `llama3.2:3b`, or `qwen2.5:1.5b` on weaker phones
+
+Pro: total ownership — data never leaves the phone. Con: the phone must stay on,
+replies are a bit slower than on dedicated hardware.
+
+**Option 2 — iPhone or any phone: free 24/7 server (Oracle Cloud Free Tier)**
+
+Oracle gives away a VPS free forever (up to 4 ARM cores and 24 GB RAM in Always Free):
+
+1. Sign up at [oracle.com/cloud/free](https://www.oracle.com/cloud/free/) — a card is required only for verification, never charged
+2. Create a **VM.Standard.A1.Flex** instance (Ubuntu, 2–4 OCPU, 12–24 GB) — within the free tier
+3. Install a free SSH client on your phone — [Termius](https://termius.com/)
+4. Connect via the instance's public IP and follow the **Linux guide above** (5 commands)
+
+Result: Jarvis runs 24/7 in the cloud, your phone just opens Telegram. You pay **$0**.
 
 </details>
 

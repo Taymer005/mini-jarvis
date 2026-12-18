@@ -102,11 +102,40 @@ wsl --install -d Ubuntu
 </details>
 
 <details>
-<summary><b>Только телефон (нет компьютера дома?)</b></summary>
+<summary><b>💸 Полностью бесплатно, только телефон</b></summary>
 
-Возьмите VPS за $4–5 у любого провайдера, пройдите Linux-гайд — готово. Jarvis
-работает 24/7 в дата-центре, а вы управляете им с телефона. Всё равно дешевле
-одного месяца облачного ассистента.
+**Вариант 1 — Android: Jarvis живёт прямо в телефоне (Termux)**
+
+Никакого компьютера и сервера — модель считается на самом телефоне:
+
+```bash
+pkg update -y && pkg install python ollama git ffmpeg
+ollama serve &
+ollama pull llama3.2:3b
+git clone https://github.com/Taymer005/mini-jarvis && cd mini-jarvis
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+termux-wake-lock
+BOT_TOKEN=<токен от @BotFather> .venv/bin/python bot.py
+```
+
+Советы, чтобы Android не убил Jarvis:
+- выполните `termux-wake-lock` (уже в гайде выше) — не даст системе усыпить процесс
+- Настройки → Приложения → Termux → Батарея → «Без ограничений»
+- модель берите маленькую: `llama3.2:3b` или `qwen2.5:1.5b` на слабых телефонах
+
+Плюс: полное владение — данные не покидают телефон вообще. Минус: телефон должен
+быть включён, ответ чуть медленнее, чем на «большом» железе.
+
+**Вариант 2 — iPhone или любой телефон: бесплатный сервер 24/7 (Oracle Cloud Free Tier)**
+
+Oracle раздаёт VPS бесплатно навсегда (ARM до 4 ядер и 24 ГБ ОЗУ в Always Free):
+
+1. Зарегистрируйтесь на [oracle.com/cloud/free](https://www.oracle.com/cloud/free/) — карта нужна только для проверки, не списывается
+2. Создайте инстанс **VM.Standard.A1.Flex** (Ubuntu, 2–4 OCPU, 12–24 ГБ) — в бесплатном лимите
+3. Поставьте на телефон бесплатный SSH-клиент — [Termius](https://termius.com/)
+4. Подключитесь по публичному IP инстанса и пройдите **Linux-гайд выше** (5 команд)
+
+Итог: Jarvis работает 24/7 в облаке, телефон просто открывает Telegram. Вы платите **0 ₽**.
 
 </details>
 

@@ -40,7 +40,15 @@ async def run() -> None:
 
     await bot.delete_webhook(drop_pending_updates=True)
     asyncio.create_task(reminder_worker(bot, conn, cfg))
+    asyncio.create_task(_warmup(cfg))
     await dp.start_polling(bot)
+
+
+async def _warmup(cfg: Config) -> None:
+    try:
+        await asyncio.to_thread(llm.warmup, cfg)
+    except Exception as exc:
+        log.debug("Warmup skipped: %s", exc)
 
 
 def main() -> None:

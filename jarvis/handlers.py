@@ -15,6 +15,7 @@ from . import db, i18n
 from . import llm
 from . import reminders as reminders_mod
 from . import speech
+from . import tools as tools_mod
 from .config import Config
 
 log = logging.getLogger("jarvis.handlers")
@@ -35,6 +36,41 @@ def user_lang(conn, message: Message, text: str | None = None) -> str:
     lang = i18n.detect_lang(text)
     db.set_lang(conn, message.chat.id, lang)
     return lang
+
+
+class Debouncer:
+    """Waits for the user to stop typing, then answers once with all pending texts."""
+
+    def __init__(self) -> None:
+        self._pending: dict[int, list[str]] = {}
+        self._last_message: dict[int, Message] = {}
+        self._tasks: dict[int, asyncio.Task] = {}
+
+    def add(self, message: Message, conn, cfg: Config) -> None:
+        self._pending.setdefault(message.chat.id, []).append(message.text or "")
+        self._last_message[message.chat.id] = message
+        old = self._tasks.get(message.chat.id)
+        if old and not old.done():
+            old.cancel()
+        self._tasks[message.chat.id] = asyncio.create_task(
+            self._flush(message.chat.id, conn, cfg)
+        )
+
+    async def _flush(self, chat_id: int, conn, cfg: Config) -> None:
+        await asyncio.sleep(cfg.debounce_seconds)
+        texts = self._pending.pop(chat_id, [])
+        message = self._last_message.get(chat_id)
+        self._tasks.pop(chat_id, None)
+        if not texts or message is None:
+            return
+        combined = "\n".join(t for t in texts if t)
+        try:
+            await answer_with_llm(message, conn, cfg, combined)
+        except Exception as exc:
+            log.error("Debounced answer failed: %s", exc)
+
+
+debouncer = Debouncer()
 
 
 @router.message(CommandStart())
@@ -124,6 +160,7 @@ async def model_cmd(message: Message, conn, cfg: Config) -> None:
         await message.answer(i18n.t(lang, "model_missing", name=name))
         return
     llm.set_model(name)
+    llm.warmup(cfg)
     await message.answer(i18n.t(lang, "model_switched", name=name))
 
 
@@ -147,28 +184,87 @@ async def export(message: Message, conn) -> None:
     await message.answer_document(BufferedInputFile(data, filename="jarvis-data.json"), caption=i18n.t(lang, "export_sent"))
 
 
+def build_memory(conn, cfg: Config, chat_id: int, text: str) -> list[str]:
+    hits = db.recall(conn, chat_id, text)
+    if not cfg.vector_memory:
+        return hits
+    query_vector = llm.embed(cfg, text)
+    if query_vector is None:
+        return hits
+    for hit in db.search_vectors(conn, chat_id, query_vector):
+        if hit not in hits:
+            hits.append(hit)
+    return hits
+
+
+def store_vector(conn, cfg: Config, chat_id: int, content: str) -> None:
+    if not cfg.vector_memory or not content.strip():
+        return
+    vector = llm.embed(cfg, content)
+    if vector is not None:
+        db.save_vector(conn, chat_id, content, vector)
+
+
+def auto_extract_facts(conn, cfg: Config, chat_id: int, user_text: str, assistant_text: str) -> None:
+    if not cfg.auto_facts:
+        return
+    existing = db.facts(conn, chat_id)
+
+    async def job() -> None:
+        try:
+            new_facts = await asyncio.to_thread(
+                llm.extract_facts_llm, cfg, user_text, assistant_text, existing
+            )
+            for fact in new_facts:
+                db.remember_fact(conn, chat_id, fact)
+        except Exception as exc:
+            log.debug("Auto-facts skipped: %s", exc)
+
+    asyncio.create_task(job())
+
+
 async def answer_with_llm(message: Message, conn, cfg: Config, text: str) -> None:
     lang = user_lang(conn, message, text)
     if not llm.available(cfg):
         await message.answer(i18n.t(lang, "ollama_down"))
         return
 
-    db.save_message(conn, message.chat.id, "user", text)
+    chat_id = message.chat.id
+    db.save_message(conn, chat_id, "user", text)
     for fact in extract_facts(text):
-        db.remember_fact(conn, message.chat.id, fact)
+        db.remember_fact(conn, chat_id, fact)
 
-    history = db.recent(conn, message.chat.id, limit=cfg.history_depth)
-    relevant = db.recall(conn, message.chat.id, text)
-    known = db.facts(conn, message.chat.id)
+    history = db.recent(conn, chat_id, limit=cfg.history_depth)
+    relevant = build_memory(conn, cfg, chat_id, text)
+    known = db.facts(conn, chat_id)
 
     try:
-        reply = await asyncio.to_thread(llm.chat, cfg, history, relevant, known, lang)
+        if cfg.tools_enabled:
+            messages = llm.base_messages(cfg, history, relevant, known, lang)
+            messages.append({"role": "user", "content": text})
+
+            def executor(name: str, args: dict):
+                return tools_mod.execute(conn, cfg, chat_id, name, args)
+
+            reply, calls = await asyncio.to_thread(
+                llm.chat_with_tools, cfg, messages, tools_mod.SCHEMAS, executor
+            )
+            for call in calls:
+                db.save_message(conn, chat_id, "tool", call)
+        else:
+            reply = await asyncio.to_thread(llm.chat, cfg, history, relevant, known, lang)
     except Exception as exc:
         log.error("LLM call failed: %s", exc)
         reply = i18n.t(lang, "llm_fail")
 
-    db.save_message(conn, message.chat.id, "assistant", reply)
-    await message.answer(reply[: cfg.reply_limit] or "…")
+    reply = reply[: cfg.reply_limit] or "…"
+    db.save_message(conn, chat_id, "assistant", reply)
+    await message.answer(reply)
+    auto_extract_facts(conn, cfg, chat_id, text, reply)
+    try:
+        await asyncio.to_thread(store_vector, conn, cfg, chat_id, text)
+    except Exception as exc:
+        log.debug("Vector store skipped: %s", exc)
 
 
 @router.message(F.photo)
@@ -193,6 +289,7 @@ async def photo(message: Message, bot: Bot, conn, cfg: Config) -> None:
     db.save_message(conn, message.chat.id, "user", f"[photo] {caption}")
     db.save_message(conn, message.chat.id, "assistant", reply)
     await message.answer(reply[: cfg.reply_limit])
+    store_vector(conn, cfg, message.chat.id, f"[photo] {caption} — {reply}")
 
 
 @router.message(F.voice | F.audio_note | F.audio)
@@ -220,4 +317,4 @@ async def voice_message(message: Message, bot: Bot, conn, cfg: Config) -> None:
 
 @router.message(F.text)
 async def talk(message: Message, conn, cfg: Config) -> None:
-    await answer_with_llm(message, conn, cfg, message.text or "")
+    debouncer.add(message, conn, cfg)

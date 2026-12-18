@@ -15,6 +15,7 @@ fi
 echo "Pulling local models (this happens once)…"
 ollama pull llama3.2:3b >/dev/null
 ollama pull llava:7b >/dev/null
+ollama pull nomic-embed-text >/dev/null
 
 if [ ! -d .venv ]; then
     python3 -m venv .venv

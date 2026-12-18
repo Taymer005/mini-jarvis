@@ -21,6 +21,13 @@ CREATE TABLE IF NOT EXISTS facts (
     fact TEXT NOT NULL UNIQUE,
     ts REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS reminders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    chat_id INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    due_ts REAL NOT NULL,
+    done INTEGER NOT NULL DEFAULT 0
+);
 CREATE INDEX IF NOT EXISTS idx_messages_chat ON messages(chat_id, ts);
 CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
     content, content='messages', content_rowid='id'
@@ -93,13 +100,64 @@ def forget(conn: sqlite3.Connection, chat_id: int) -> None:
     conn.commit()
 
 
+def add_reminder(conn: sqlite3.Connection, chat_id: int, text: str, due_ts: float) -> int:
+    cur = conn.execute(
+        "INSERT INTO reminders (chat_id, text, due_ts) VALUES (?, ?, ?)",
+        (chat_id, text, due_ts),
+    )
+    conn.commit()
+    return cur.lastrowid
+
+
+def due_reminders(conn: sqlite3.Connection, now: float) -> list[tuple[int, str]]:
+    rows = conn.execute(
+        "SELECT id, chat_id, text FROM reminders WHERE done = 0 AND due_ts <= ?",
+        (now,),
+    ).fetchall()
+    return [(r["id"], r["chat_id"], r["text"]) for r in rows]
+
+
+def finish_reminder(conn: sqlite3.Connection, reminder_id: int) -> None:
+    conn.execute("UPDATE reminders SET done = 1 WHERE id = ?", (reminder_id,))
+    conn.commit()
+
+
+def pending_reminders(conn: sqlite3.Connection, chat_id: int) -> list[tuple[str, float]]:
+    rows = conn.execute(
+        "SELECT text, due_ts FROM reminders WHERE chat_id = ? AND done = 0 ORDER BY due_ts",
+        (chat_id,),
+    ).fetchall()
+    return [(r["text"], r["due_ts"]) for r in rows]
+
+
+def stats(conn: sqlite3.Connection, chat_id: int) -> dict:
+    return {
+        "messages": conn.execute(
+            "SELECT COUNT(*) c FROM messages WHERE chat_id = ?", (chat_id,)
+        ).fetchone()["c"],
+        "facts": conn.execute(
+            "SELECT COUNT(*) c FROM facts WHERE chat_id = ?", (chat_id,)
+        ).fetchone()["c"],
+        "reminders": conn.execute(
+            "SELECT COUNT(*) c FROM reminders WHERE chat_id = ? AND done = 0", (chat_id,)
+        ).fetchone()["c"],
+    }
+
+
 def export_user_data(conn: sqlite3.Connection, chat_id: int) -> str:
     msgs = conn.execute(
         "SELECT role, content, ts FROM messages WHERE chat_id = ? ORDER BY ts", (chat_id,)
     ).fetchall()
     fcts = conn.execute("SELECT fact, ts FROM facts WHERE chat_id = ? ORDER BY ts", (chat_id,)).fetchall()
+    rems = conn.execute(
+        "SELECT text, due_ts, done FROM reminders WHERE chat_id = ? ORDER BY due_ts", (chat_id,)
+    ).fetchall()
     return json.dumps(
-        {"messages": [dict(r) for r in msgs], "facts": [dict(r) for r in fcts]},
+        {
+            "messages": [dict(r) for r in msgs],
+            "facts": [dict(r) for r in fcts],
+            "reminders": [dict(r) for r in rems],
+        },
         ensure_ascii=False,
         indent=2,
     )

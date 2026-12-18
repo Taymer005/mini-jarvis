@@ -1,0 +1,22 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+
+  jarvis:
+    build: .
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN}
+      OLLAMA_URL: http://ollama:11434
+      JARVIS_MODEL: ${JARVIS_MODEL:-llama3.2:3b}
+      JARVIS_VISION_MODEL: ${JARVIS_VISION_MODEL:-llava:7b}
+    depends_on:
+      - ollama
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+
+volumes:
+  ollama:

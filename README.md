@@ -126,16 +126,40 @@ BOT_TOKEN=<токен от @BotFather> .venv/bin/python bot.py
 Плюс: полное владение — данные не покидают телефон вообще. Минус: телефон должен
 быть включён, ответ чуть медленнее, чем на «большом» железе.
 
-**Вариант 2 — iPhone или любой телефон: бесплатный сервер 24/7 (Oracle Cloud Free Tier)**
+**Вариант 2 — iPhone или любой телефон из РФ: Hugging Face Spaces (бесплатно, без карты)**
 
-Oracle раздаёт VPS бесплатно навсегда (ARM до 4 ядер и 24 ГБ ОЗУ в Always Free):
+Oracle из России не работает — нужна зарубежная карта. Обходной путь, где карта
+не нужна вовсе и который доступен из РФ: бесплатный контейнер на Hugging Face:
 
-1. Зарегистрируйтесь на [oracle.com/cloud/free](https://www.oracle.com/cloud/free/) — карта нужна только для проверки, не списывается
-2. Создайте инстанс **VM.Standard.A1.Flex** (Ubuntu, 2–4 OCPU, 12–24 ГБ) — в бесплатном лимите
-3. Поставьте на телефон бесплатный SSH-клиент — [Termius](https://termius.com/)
-4. Подключитесь по публичному IP инстанса и пройдите **Linux-гайд выше** (5 команд)
+1. Аккаунт на [huggingface.co](https://huggingface.co/join) — бесплатно, карта не требуется
+2. **New Space** → SDK: **Docker** → Empty
+3. Через веб-интерфейс (работает с телефона) загрузите файлы из репозитория:
+   `bot.py`, `llm.py`, `memory.py`, `reminders.py`, `voice.py`, `requirements.txt` и этот `Dockerfile`:
 
-Итог: Jarvis работает 24/7 в облаке, телефон просто открывает Telegram. Вы платите **0 ₽**.
+```dockerfile
+FROM python:3.11-slim
+RUN apt-get update && apt-get install -y curl ffmpeg && curl -fsSL https://ollama.com/install.sh | sh
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+COPY bot.py llm.py memory.py reminders.py voice.py ./
+ENV OLLAMA_URL=http://127.0.0.1:11434
+CMD ollama serve & sleep 5 && ollama pull qwen2.5:1.5b && python bot.py
+```
+
+4. **Settings → Variables and secrets** → Secret: `BOT_TOKEN` (токен не попадёт в код)
+5. Space засыпает после 48 часов без запросов: зарегистрируйте бесплатный пинг
+   на [cron-job.org](https://cron-job.org) каждые 10 минут на URL вашего Space — он не уснёт никогда
+
+Нюансы честно: на бесплатных 2 vCPU берите маленькую модель (`qwen2.5:1.5b`),
+ответы медленнее, чем на «большом» железе, а после холодного старта уходит пара
+минут на загрузку модели. Зато цена — 0 ₽ и без карты.
+
+**Вариант 3 — старый Android как домашний сервер**
+
+Если дома пылится старый Android — это готовый бесплатный сервер: включите его в
+розетку, пройдите Вариант 1 (Termux) прямо на нём, а iPhone просто открывает
+Telegram. Никаких карт, дата-центров и ежемесячных платежей.
 
 </details>
 
